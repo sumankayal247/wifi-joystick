@@ -42,7 +42,8 @@ def parse_message(raw: str) -> dict[str, Any]:
         raise ProtocolError("Invalid JSON") from exc
     if not isinstance(message, dict):
         raise ProtocolError("Message must be an object")
-    if message.get("version") != PROTOCOL_VERSION:
+    version = message.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version != PROTOCOL_VERSION:
         raise ProtocolError("Unsupported protocol version")
     if not isinstance(message.get("type"), str):
         raise ProtocolError("Missing message type")
@@ -64,7 +65,7 @@ def validate_input_message(message: dict[str, Any]) -> InputEvent:
     control_id = payload.get("control_id")
     key = payload.get("key")
 
-    if control_id not in CONTROL_IDS:
+    if not isinstance(control_id, str) or control_id not in CONTROL_IDS:
         raise ProtocolError("Unknown control ID")
     if not isinstance(key, str) or key.upper() not in ALLOWED_KEYS:
         raise ProtocolError("Unsupported key")
