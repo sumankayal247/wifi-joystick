@@ -1,51 +1,73 @@
 # WiFi Joystick
 
-Turn your Android phone into a configurable wireless gamepad for a Windows or Linux PC. Its D-pad, A, B, Start, Select, L, and R controls each map to a keyboard key on the computer.
+Turn an Android phone into a configurable wireless keyboard-mapped gamepad for a Windows or Linux PC.
 
-The intended setup is simple: enable the phone's hotspot, connect the PC to it, pair the app with the desktop receiver, and control the PC without Bluetooth, USB, internet access, or a cloud account.
+The controller has a D-pad, A, B, Start, Select, L, and R. Each control can be mapped independently to a PC keyboard key. The phone and computer communicate directly over local Wi-Fi, including a phone hotspot. Internet access, cloud accounts, Bluetooth, and USB are not required.
 
-> **Project status: Planning.** No working app or receiver is available yet. See [the engineering plan](docs/PLAN.md) for scope, architecture, milestones, risks, and acceptance criteria.
+> **Status: Early prototype scaffold.** The Android UI starter and receiver foundation are being prepared. This is not yet a working end-to-end controller. Keyboard injection, production pairing, and platform packaging are not implemented.
 
-## Planned features
+## Repository layout
 
-- Android-only app with a fixed D-pad, A, B, Start, Select, L, and R controller layout.
-- Independently configurable keyboard mapping for every on-screen control.
-- Saved profiles for different games.
-- Lightweight Windows/Linux desktop receiver.
-- Local WebSocket communication over the phone hotspot or another shared Wi-Fi network.
-- QR/manual pairing with authentication.
-- Customizable controls and profiles for games, media, and desktop shortcuts.
-- Multi-touch input and automatic release of held keys when the connection is interrupted.
+- `android/`: Kotlin + Jetpack Compose Android prototype.
+- `receiver/`: Python desktop receiver foundation for Windows/Linux.
+- `protocol/`: Shared protocol examples and schema notes.
+- `docs/`: Product, architecture, security, testing, setup, and compatibility decisions.
 
-## How it is expected to work
+## First development run
+
+### Android
+
+1. Open the `android/` directory in Android Studio.
+2. Allow Gradle sync and install the Android SDK requested by the project.
+3. Run the `app` configuration on an Android device or emulator.
+
+The current app is a local UI prototype. Controller buttons show pressed state; tapping them does not navigate to mapping. Mapping is a separate tab. Profiles and connection status are prototype state, not yet connected to the receiver.
+
+### Desktop receiver
+
+See [receiver/README.md](receiver/README.md). The Python project currently provides a protocol and authenticated WebSocket foundation only. It does not inject keyboard input yet.
+
+## Core design
 
 1. Start the receiver on the PC.
-2. Enable the Android phone hotspot and connect the PC to it.
-3. Pair the Android app with the receiver using its QR code or local address.
-4. Use the on-screen gamepad; the receiver translates authenticated local-network messages into the configured OS keyboard events.
+2. Connect the PC to the phone's hotspot (or the same trusted Wi-Fi network).
+3. Pair the Android app with the receiver.
+4. Press the virtual controls. The receiver will eventually translate authenticated events into OS keyboard input.
 
-An internet connection is not required. Every on-screen control can be mapped to a keyboard key on the PC. This is keyboard emulation, not a native XInput/DirectInput/Linux virtual gamepad, so games that require a real gamepad device may not recognize it. Linux input injection differs between X11 and Wayland, so support will be documented per tested backend.
+This is **keyboard emulation**, not a native Xbox/XInput/DirectInput/Linux virtual gamepad. Games that require a real gamepad device may not recognize it.
 
-## Project documentation
+## Platform targets
 
-- [Full product and engineering plan](docs/PLAN.md)
+- Android app: Android only for the first release.
+- Desktop receiver: Windows and Linux.
+- Samsung Tizen TV + RetroArch: exploratory compatibility target only. It is not part of the PC receiver MVP; see [platform compatibility](docs/PLATFORM_COMPATIBILITY.md).
+
+## Documentation
+
+- [Product and engineering plan](docs/PLAN.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Protocol](docs/PROTOCOL.md)
+- [Security](docs/SECURITY.md)
+- [Testing](docs/TESTING.md)
+- [Setup and troubleshooting](docs/SETUP.md)
+- [Platform compatibility](docs/PLATFORM_COMPATIBILITY.md)
+- [Android prototype](android/README.md)
+- [Desktop receiver](receiver/README.md)
 
 ## Development status
 
 | Area | Status |
 |---|---|
-| Product/architecture plan | In progress |
-| Android application | Not started |
-| Desktop receiver | Not started |
-| Network protocol | Not started |
-| Windows support | Not started |
-| Linux support | Not started |
-| Automated tests | Not started |
+| Product scope and engineering plan | Documented |
+| Android Compose UI prototype | Starter implementation |
+| Android profile persistence | Not implemented |
+| WebSocket protocol foundation | In progress |
+| Pairing and device authentication | Foundation only |
+| Windows keyboard injection | Not implemented |
+| Linux keyboard injection | Not implemented |
+| Tizen/RetroArch compatibility | Research required |
+| Automated tests | Initial protocol tests |
 
-## Security
+## Security principles
 
-The receiver is intended to accept input only from explicitly paired devices. It must not expose unauthenticated keyboard injection, arbitrary command execution, or cloud relay functionality.
-
-## License
-
-No license has been selected yet. Until a license is added, normal copyright restrictions apply.
+The receiver must authenticate a paired device before accepting input. It must never expose unauthenticated keyboard injection, arbitrary command execution, or cloud relay functionality. Do not expose the receiver port to untrusted networks.
