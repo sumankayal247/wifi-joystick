@@ -305,3 +305,12 @@ A feature is not complete merely because it works once on the developer's machin
 ## Recommended first milestone
 
 Build only the Phase 0 vertical slice: Android sends one authenticated test command over the phone hotspot, and the PC receiver injects and releases one harmless key. Validate Windows and the intended Linux session before expanding the UI. This de-risks the network and OS-input pieces before investing in a polished controller.
+
+
+## 12. Prototype repository preparation
+
+The `prototype/foundation` branch adds the first Android Compose UI starter, a Python receiver protocol/authentication scaffold, developer setup notes, and focused protocol tests. These are foundations, not a completed end-to-end product. The Android app does not yet connect to the receiver, and the receiver deliberately rejects input injection until a tested platform backend is implemented.
+
+Prototype interaction rule: pressing a controller control only displays its pressed state. Mapping is a separate destination and must never open merely because a gamepad button is touched. See [Prototype Scope](PROTOTYPE_SCOPE.md).
+
+Samsung Tizen TV with RetroArch is tracked separately as an experimental compatibility target. It is not included in the Windows/Linux MVP until the installed RetroArch build and a supported network input path are verified. See [Platform Compatibility](PLATFORM_COMPATIBILITY.md).
