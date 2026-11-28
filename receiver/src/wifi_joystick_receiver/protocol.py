@@ -5,6 +5,7 @@ from typing import Any
 import json
 
 PROTOCOL_VERSION = 1
+CLIENT_MESSAGE_TYPES = {"ping", "key_down", "key_up", "release_all"}
 
 CONTROL_IDS = {
     "dpad_up", "dpad_down", "dpad_left", "dpad_right",
