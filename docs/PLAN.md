@@ -1,33 +1,47 @@
-# WiFi Joystick: Product and Engineering Plan
+| Mobile platform | Android only, Kotlin | Revisit only if iOS is explicitly requested |
+| Mobile UI | Jetpack Compose | Prototype proves a concrete blocker |
+| Controller | Fixed D-pad, A/B, Start/Select, L/R layout | User research supports a different standard layout |
+| Mapping | Every control maps to a configurable PC keyboard key | A distinct input mode is deliberately added |
+| Transport | WebSocket on LAN | Measurements show it is insufficient |
+| Pairing | QR + one-time approval | Discovery is added as optional convenience |
+| Receiver | Python MVP with platform adapters | Packaging/performance justifies a rewrite |
+| Windows input | Native SendInput | Testing identifies limitations |
+| Linux input | uinput preferred; X11 fallback where appropriate | Phase 0 backend tests |
+| Gamepad emulation | Not in MVP; send keyboard events only | A separate native gamepad requirement is validated |# WiFi Joystick: Product and Engineering Plan
 
 > Status: Planning
 > Last updated: 2026-11-28
 
 ## 1. Product vision
 
-WiFi Joystick turns an Android phone into a low-latency wireless keyboard, mouse, and game controller for a nearby Windows or Linux PC. The phone can create the Wi-Fi hotspot; the PC joins that hotspot; both devices communicate directly over the local network. No internet connection, cloud account, Bluetooth, or USB cable is required for normal operation.
+WiFi Joystick turns an Android phone into a configurable on-screen gamepad for a Windows or Linux laptop/PC. The controller has a D-pad, A, B, Start, Select, L, and R buttons. Each on-screen control can be mapped independently to a keyboard key on the computer. For example, D-pad Up could send W, A could send J, and Start could send Enter. These are user-configurable mappings, not hard-coded defaults.
 
-**Core promise:** connect the PC to the phone's hotspot, pair once, and use the phone as a configurable input device.
+The phone can create the Wi-Fi hotspot; the PC joins it; both devices communicate directly over the local network. No internet connection, cloud account, Bluetooth, or USB cable is required for normal operation.
 
-This is a local-network input tool, not a screen-mirroring or general remote-desktop product.
+**Core promise:** connect the PC to the phone's hotspot, pair once, configure the buttons, and use the phone as a wireless keyboard-mapped gamepad.
+
+This is a focused input controller, not a remote desktop, mouse controller, or true virtual gamepad device. The MVP sends ordinary keyboard events, so games that require XInput, DirectInput, or a Linux gamepad device will not necessarily recognize it as a physical gamepad.
 
 ## 2. Goals and non-goals
 
 ### Goals
-- Android-first mobile controller with a touch-friendly, configurable layout.
+- Android-only mobile app for the first release, built around a fixed virtual gamepad layout.
+- Required controls: D-pad Up/Down/Left/Right, A, B, Start, Select, L, and R.
+- Every control independently remappable to a supported keyboard key on the connected PC.
 - Windows and Linux desktop receiver.
 - Fully offline operation after installation.
-- Keyboard key-down/key-up events, mouse movement, clicks, scroll, and gamepad-style controls.
-- Custom profiles for games, media, presentations, and desktop shortcuts.
+- Correct key-down/key-up handling, including simultaneous button presses and multi-touch.
+- Save multiple named mapping profiles for different games.
 - Low input latency and reliable release behaviour when the connection drops.
 - Explicit, authenticated pairing. Never expose an unauthenticated input endpoint.
 - Lightweight receiver that is straightforward to install.
 
 ### Non-goals for the first release
+- iOS support.
+- Mouse, trackpad, pointer, or scroll controls.
 - Remote desktop, screen/audio streaming, or file transfer.
-- iOS support in the MVP.
 - Internet-based control, cloud relay, accounts, or telemetry.
-- Kernel-level virtual gamepad drivers in the MVP.
+- Native virtual gamepad/XInput/DirectInput/uinput gamepad emulation.
 - Arbitrary shell commands or remote execution.
 
 ## 3. User experience
@@ -46,9 +60,20 @@ The app must explain that the phone and PC need to be on the same local network.
 ### Everyday use
 - Open the app and select a paired PC.
 - Connect and see a clear connected/disconnected state.
-- Select a controller profile.
+- Open the gamepad screen with D-pad, A, B, Start, Select, L, and R.
+- Open button mapping settings to assign a PC keyboard key to each on-screen control.
+- Select or switch a saved profile for the current game.
 - Press and hold controls for continuous input; release them to send key-up events.
+- Support simultaneous touches, such as holding a D-pad direction while pressing A.
 - Disconnect from the app or receiver at any time.
+
+### Button mapping experience
+- Show each controller control with its current keyboard assignment.
+- Tapping a control's mapping opens a key-capture screen. The user presses the desired key on the PC keyboard, or chooses it from an on-screen key picker if remote capture is unavailable.
+- Make clear that mappings are keyboard keys, not physical gamepad button identities.
+- Prevent ambiguous duplicate mappings by allowing them with a visible warning, rather than silently changing another control.
+- Provide sensible starter profiles, but allow every mapping to be edited.
+- Include a restore-defaults action per profile.
 
 ### Hotspot and network caveats
 - The PC normally receives a private IP address from the phone hotspot. The receiver must display its actual reachable LAN address rather than assume a fixed subnet.
@@ -71,9 +96,9 @@ Keep the mobile UI, transport protocol, receiver, and OS input injection separat
 Suggested modules:
 - connection: pairing, WebSocket lifecycle, reconnect and diagnostics.
 - protocol: typed messages and validation.
-- controller: keyboard, mouse, joystick and profile state.
-- profiles: built-in layouts and custom layout persistence.
-- ui: pairing, connection, controller, settings and help screens.
+- controller: fixed gamepad controls, touch state, key mapping and simultaneous presses.
+- profiles: built-in mappings and custom profile persistence.
+- ui: pairing, connection, gamepad, mapping editor, profile selection, settings and help screens.
 
 ### Desktop receiver
 Build a small Python receiver for the MVP to keep development and packaging simple. Keep the network/protocol layer independent from platform-specific input injection.
@@ -92,9 +117,9 @@ Build a small Python receiver for the MVP to keep development and packaging simp
 - WebSocket over the local network; JSON messages initially for easy inspection and debugging.
 - Version every message envelope so app and receiver can reject incompatible protocol versions.
 - Use explicit key_down and key_up events, not just repeated key presses.
-- Use normalized coordinates for mouse movement and joystick axes in the range -1.0 to 1.0.
+- Identify controller controls by stable IDs (dpad_up, dpad_down, dpad_left, dpad_right, a, b, start, select, l, r); the Android app resolves each ID to the user's configured keyboard key.
 - Include sequence numbers or timestamps where useful for diagnosing stale/reordered input.
-- Coalesce high-frequency pointer/axis updates; never queue an unbounded backlog.
+- Support multiple simultaneously held controls without duplicate or premature key-up events. If two controls map to the same key, keep that key held until both controls are released.
 - Send a heartbeat while connected.
 - On disconnect, timeout, app backgrounding, receiver shutdown, or protocol error, release every held key/button and neutralize axes.
 - Validate every key/button against an allowlist. No arbitrary command execution.
@@ -127,15 +152,22 @@ Illustrative message envelope (finalize in the protocol specification):
 ### MVP (first usable release)
 1. Pair Android app to the PC receiver using QR/manual connection and a one-time code.
 2. Show connection status and a basic connection test.
-3. Keyboard pad with configurable keys and correct press/release behaviour.
-4. Basic mouse pad: pointer movement, left/right click, and scroll.
-5. Built-in profiles: General Keyboard, Media, and WASD Gamepad.
-6. Windows receiver support.
-7. Linux receiver support for at least one explicitly documented backend, with honest X11/Wayland status.
-8. Emergency release-all behaviour and disconnect button.
-9. Offline operation and basic installation/troubleshooting documentation.
+3. Render the fixed controller: D-pad, A, B, Start, Select, L, and R.
+4. Allow each controller control to be mapped independently to a PC keyboard key.
+5. Include editable starter profiles, including a basic WASD game profile.
+6. Handle press, hold, release, multi-touch, touch cancellation, and simultaneous mapped keys correctly.
+7. Windows receiver support.
+8. Linux receiver support for at least one explicitly documented backend, with honest X11/Wayland status.
+9. Emergency release-all behaviour and disconnect button.
+10. Offline operation and basic installation/troubleshooting documentation.
 
 ### Post-MVP
+- More controller themes, button sizes, positions, and layout customization while keeping the standard controls available.
+- Import/export and backup of profiles.
+- Optional per-game profile selection or launch shortcuts, without arbitrary command execution.
+- Additional Linux backend improvements and broader Wayland testing.
+- Signed installers, auto-start option, and update mechanism.
+- Investigate native virtual gamepad support as a separate feature only if there is a demonstrated need. Keyboard mapping remains the core product behaviour.
 - Custom button layout editor and per-game profiles.
 - Multi-touch virtual joystick with configurable dead zone and sensitivity.
 - Mouse sensitivity/acceleration settings and drag support.
@@ -166,11 +198,12 @@ Illustrative message envelope (finalize in the protocol specification):
 
 ### Phase 2: Android MVP
 - Build pairing and connection screens.
-- Build keyboard, mouse, and basic WASD controller screens.
-- Implement press/release lifecycle, touch cancellation, and app lifecycle handling.
+- Build the fixed D-pad + A/B + Start/Select + L/R controller screen.
+- Implement per-control keyboard mapping and profile persistence.
+- Implement press/release lifecycle, multi-touch, touch cancellation, and app lifecycle handling.
 - Save trusted PCs and built-in profile selection.
 
-**Exit:** Android app controls a PC reliably over the phone hotspot in repeated manual tests.
+**Exit:** Android app controls a PC reliably over the phone hotspot, with user-configured key mappings, in repeated manual tests.
 
 ### Phase 3: Reliability and packaging
 - Test hotspot reconnect, Wi-Fi loss, app backgrounding, PC sleep/wake, and receiver shutdown.
@@ -198,9 +231,11 @@ Illustrative message envelope (finalize in the protocol specification):
 - Wi-Fi toggled off/on and hotspot restarted.
 
 ### Input tests
-- Short tap, long hold, rapid repeated presses, simultaneous keys, multi-touch, and touch cancellation.
-- Mouse movement, clicks, drag, and scroll.
-- Disconnect while a key or mouse button is held.
+- Short tap, long hold, rapid repeated presses, simultaneous controls, multi-touch, and touch cancellation.
+- Verify every on-screen control sends its configured key and no control has a hard-coded PC key.
+- Two or more controls mapped to the same key, ensuring the key is released only after all mapped controls are released.
+- Change profiles while connected and ensure currently held keys are safely released before applying new mappings.
+- Disconnect while one or more keys are held.
 - Receiver crash or Android app process termination.
 - Verify release-all always runs and no stuck input remains.
 
@@ -252,10 +287,16 @@ The structure is a target, not a requirement to create every directory immediate
 | Linux input | uinput preferred; X11 fallback where appropriate | Phase 0 backend tests |
 | Gamepad | Keyboard-emulated controls first | A game requires a real virtual gamepad |
 
-### Decisions required before implementation
-- Confirm Android-only for the first release.
-- Confirm whether keyboard/mouse control is the first priority or whether actual gamepad emulation is required immediately.
-- Choose the first Linux desktop session/backend to support based on Phase 0 tests.
+### Confirmed product decisions
+- Mobile platform: Android only.
+- Controller scope: fixed on-screen D-pad, A, B, Start, Select, L, and R.
+- Mapping behaviour: every on-screen control is configurable to send a keyboard key to the laptop/PC.
+- Input model: keyboard emulation, not native virtual gamepad emulation.
+- Desktop targets: Windows and Linux; Linux backend support must be validated and documented.
+
+### Still to decide
+- Which Linux desktop session/backend is the first supported target, based on Phase 0 tests.
+- Final visual design and whether users can resize/reposition controls in the first release.
 
 ## 11. Definition of done
 
