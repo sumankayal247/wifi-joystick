@@ -32,6 +32,8 @@ class InputEvent:
 
 
 def parse_message(raw: str) -> dict[str, Any]:
+    if not isinstance(raw, str):
+        raise ProtocolError("Only text frames are supported")
     if len(raw.encode("utf-8")) > 4096:
         raise ProtocolError("Message too large")
     try:
