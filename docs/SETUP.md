@@ -36,20 +36,27 @@ Run protocol tests:
 python -m pytest
 ```
 
-Start the development receiver:
+Start the development receiver on loopback (local machine only):
 
 ```bash
 WIFI_JOYSTICK_TOKEN="replace-with-a-long-random-token" python -m wifi_joystick_receiver
+```
+
+To make it reachable from the phone, explicitly bind it to the PC's hotspot/LAN IPv4 address:
+
+```bash
+WIFI_JOYSTICK_TOKEN="replace-with-a-long-random-token" WIFI_JOYSTICK_HOST="192.168.XX.XX" python -m wifi_joystick_receiver
 ```
 
 PowerShell:
 
 ```powershell
 $env:WIFI_JOYSTICK_TOKEN = "replace-with-a-long-random-token"
+$env:WIFI_JOYSTICK_HOST = "192.168.XX.XX"
 python -m wifi_joystick_receiver
 ```
 
-This is a development foundation, not production pairing. It does not inject keyboard input. Do not expose its port to an untrusted network.
+Replace the example address with the actual IP assigned to the PC by the phone hotspot. The server defaults to `127.0.0.1` so it is not exposed to the LAN accidentally. This is a development foundation, not production pairing. It does not inject keyboard input. Do not expose its port to an untrusted network.
 
 ## Hotspot troubleshooting
 
