@@ -101,13 +101,13 @@ Suggested modules:
 - ui: pairing, connection, gamepad, mapping editor, profile selection, settings and help screens.
 
 ### Desktop receiver
-Build a small Python receiver for the MVP to keep development and packaging simple. Keep the network/protocol layer independent from platform-specific input injection.
+Build a small Python receiver for the MVP to keep development and packaging simple. Keep the network/protocol layer independent from platform-specific keyboard input injection.
 
 - Async WebSocket server bound to the local network interface (0.0.0.0), with a configurable port.
 - Pairing manager and per-device authentication token.
 - Input dispatcher with strict message validation and rate limits.
-- Windows: native Windows SendInput API for keyboard and mouse.
-- Linux: investigate uinput for reliable system-wide input; use a clearly documented X11-compatible fallback if useful.
+- Windows: native Windows SendInput API for keyboard events.
+- Linux: investigate uinput for reliable system-wide keyboard input; use a clearly documented X11-compatible fallback if useful.
 - Small local UI or tray interface showing status, address, pairing QR/code, connected device, and stop/disconnect control.
 - Package as a Windows installer/executable and Linux AppImage or equivalent after the receiver is stable.
 
@@ -162,20 +162,13 @@ Illustrative message envelope (finalize in the protocol specification):
 10. Offline operation and basic installation/troubleshooting documentation.
 
 ### Post-MVP
-- More controller themes, button sizes, positions, and layout customization while keeping the standard controls available.
+- More controller themes, button sizes, and optional repositioning/resizing while retaining the standard controls.
 - Import/export and backup of profiles.
 - Optional per-game profile selection or launch shortcuts, without arbitrary command execution.
+- Optional mDNS discovery, only as a convenience over QR/manual pairing.
 - Additional Linux backend improvements and broader Wayland testing.
 - Signed installers, auto-start option, and update mechanism.
-- Investigate native virtual gamepad support as a separate feature only if there is a demonstrated need. Keyboard mapping remains the core product behaviour.
-- Custom button layout editor and per-game profiles.
-- Multi-touch virtual joystick with configurable dead zone and sensitivity.
-- Mouse sensitivity/acceleration settings and drag support.
-- Additional media and presentation profiles.
-- Optional mDNS discovery, only as a convenience over QR/manual pairing.
-- Linux backend improvements and broader Wayland testing.
-- Signed installers, auto-start option, and update mechanism.
-- Native virtual gamepad support (for games that require an actual XInput/DirectInput or Linux gamepad device), investigated as a separate milestone. Keyboard-emulated WASD is not equivalent to a real gamepad.
+- Investigate native virtual gamepad support separately only if there is a demonstrated need. It is not part of the keyboard-mapping MVP.
 
 ## 7. Delivery phases and acceptance criteria
 
@@ -194,7 +187,7 @@ Illustrative message envelope (finalize in the protocol specification):
 - Implement Windows input adapter and Linux adapter behind a shared interface.
 - Add receiver status UI/CLI and diagnostic output.
 
-**Exit:** authenticated test client can send keyboard and mouse events; unauthenticated clients cannot.
+**Exit:** authenticated test client can send mapped keyboard events; unauthenticated clients cannot.
 
 ### Phase 2: Android MVP
 - Build pairing and connection screens.
@@ -214,12 +207,11 @@ Illustrative message envelope (finalize in the protocol specification):
 **Exit:** a new user can install, pair, use, disconnect, and recover without developer tools.
 
 ### Phase 4: Customization and advanced input
-- Profile editor and button mapping.
-- Adjustable joystick dead zone, sensitivity, and repeat behaviour.
+- Expand profile editing, import/export, and controller appearance options.
 - Optional discovery and additional Linux input backends.
-- Investigate true virtual gamepad support separately.
+- Investigate true virtual gamepad support separately only if required.
 
-**Exit:** users can create and export reusable layouts without compromising connection safety.
+**Exit:** users can create and export reusable keyboard-mapping profiles without compromising connection safety.
 
 ## 8. Test strategy
 
@@ -278,14 +270,16 @@ The structure is a target, not a requirement to create every directory immediate
 
 | Topic | Initial decision | Revisit when |
 |---|---|---|
-| Mobile platform | Android first, Kotlin | iOS is explicitly in scope |
+| Mobile platform | Android only, Kotlin | Revisit only if iOS is explicitly requested |
 | Mobile UI | Jetpack Compose | Prototype proves a concrete blocker |
+| Controller | Fixed D-pad, A/B, Start/Select, L/R layout | User research supports a different standard layout |
+| Mapping | Every control maps to a configurable PC keyboard key | A distinct input mode is deliberately added |
 | Transport | WebSocket on LAN | Measurements show it is insufficient |
 | Pairing | QR + one-time approval | Discovery is added as optional convenience |
 | Receiver | Python MVP with platform adapters | Packaging/performance justifies a rewrite |
-| Windows input | Native SendInput | Testing identifies limitations |
+| Windows input | Native SendInput keyboard events | Testing identifies limitations |
 | Linux input | uinput preferred; X11 fallback where appropriate | Phase 0 backend tests |
-| Gamepad | Keyboard-emulated controls first | A game requires a real virtual gamepad |
+| Gamepad emulation | Not in MVP; send keyboard events only | A separate native gamepad requirement is validated |
 
 ### Confirmed product decisions
 - Mobile platform: Android only.
