@@ -44,3 +44,17 @@ def test_reject_invalid_control_or_key(control_id, key):
             "sequence": 1,
             "payload": {"control_id": control_id, "key": key},
         })
+
+def test_reject_boolean_protocol_version():
+    with pytest.raises(ProtocolError):
+        parse_message('{"version":true,"type":"ping","payload":{}}')
+
+
+def test_reject_unhashable_control_id():
+    with pytest.raises(ProtocolError):
+        validate_input_message({
+            "version": 1,
+            "type": "key_down",
+            "sequence": 1,
+            "payload": {"control_id": [], "key": "W"},
+        })
