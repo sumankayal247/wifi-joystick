@@ -84,7 +84,7 @@ async def handle_client(websocket: ServerConnection, token: str) -> None:
         logger.info("Client disconnected; session state cleared")
 
 
-async def run_server(token: str, host: str = "0.0.0.0", port: int = 8765) -> None:
+async def run_server(token: str, host: str = "127.0.0.1", port: int = 8765) -> None:
     logger.warning(
         "Development receiver only: no keyboard injection or production pairing is enabled."
     )
