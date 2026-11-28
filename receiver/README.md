@@ -19,13 +19,15 @@ source .venv/bin/activate
 python -m pip install -e ".[dev]"
 ```
 
-## Run
+## Run locally
 
 ```bash
 WIFI_JOYSTICK_TOKEN="use-a-long-random-development-token" python -m wifi_joystick_receiver
 ```
 
-The development server listens on port 8765. Keep it on a trusted local network and configure the host firewall deliberately.
+The development server listens on `127.0.0.1:8765` by default. To accept connections from the phone, explicitly set `WIFI_JOYSTICK_HOST` to the PC's actual hotspot/LAN IP address. Keep it on a trusted local network and configure the host firewall deliberately.
+
+This development token is a temporary shared-secret mechanism, not production device pairing. The server rejects input events with `input_backend_not_implemented` until a tested OS input backend exists.
 
 ## Planned work
 
